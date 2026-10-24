@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2D Side-Scrolling Adventure Game — Kaiwen Chen</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<nav class="nav">
+  <div class="wrap">
+    <span class="brand"><a href="../index.html" style="color:var(--text)">Kaiwen Chen's Portfolio</a></span>
+    <div class="links">
+      <a href="research.html">ML Research</a>
+      <a href="gongmu.html">Quant Strategy</a>
+      <a href="stockapp.html">Stock App</a>
+      <a href="video.html">Video</a>
+      <a href="opengl.html">3D Scene</a>
+      <a href="interact.html">2D Game</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page-head wrap">
+  <div class="crumb"><a href="../index.html">Home</a> / Project 6</div>
+  <h1>2D Side-Scrolling Adventure Game (Unity)</h1>
+  <p class="info">Individual coursework · Interactive Technology Practice final project · Unity 2D · C#</p>
+</div>
+
+<main class="wrap">
+
+<section class="block">
+  <h2>1. Overview</h2>
+  <p>The final project of the <em>Interactive Technology Practice</em> course: a <strong>2D side-scrolling adventure game</strong> in Unity. The player runs and jumps through scrolling stages, collects coins of different values for score, avoids bombs and traps, saves progress at checkpoints, and drives a monster truck through a special vehicle stage — a complete gameplay loop (character control, level management, scoring, health &amp; respawn) built on a modular C# script architecture.</p>
+  <table>
+    <tr><th>Type</th><td>Individual coursework final project (Unity 2D game development), built on a 12-step lab series</td></tr>
+    <tr><th>Engine / language</th><td>Unity 2D · C#</td></tr>
+    <tr><th>Systems</th><td>Animator Controller · TextMeshPro + UGUI · AudioSource/AudioClip · Rigidbody2D / Collider2D / WheelJoint2D</td></tr>
+    <tr><th>Gameplay</th><td>Move &amp; jump · coin collecting (1/5/8 pts) · bomb obstacles · checkpoints · health &amp; respawn · truck driving stage</td></tr>
+  </table>
+</section>
+
+<section class="block">
+  <h2>2. Course lab series</h2>
+  <p>The project grew out of a 12-step lab series that progressively built every skill the final game needs:</p>
+  <table>
+    <tr><th>Lab</th><th>Topic</th><th>Key practices</th></tr>
+    <tr><td>1–3</td><td>Unity basics &amp; scripting</td><td>Editor layout, game objects, instantiate/destroy, tags &amp; components, a 3D shooter mini-demo</td></tr>
+    <tr><td>6–7</td><td>Animation &amp; UI</td><td>Animator state machine, third-person controller, Modern GUI, pause/options menus, UGUI events</td></tr>
+    <tr><td>8–9</td><td>2D physics &amp; prefabs</td><td>2D colliders, Rigidbody2D, friction materials, prefabs, sorting layers, triggers, input, layer masks</td></tr>
+    <tr><td>10</td><td>Player &amp; camera</td><td>Walk/jump/idle state machine, facing flip, smooth camera follow, fall detection</td></tr>
+    <tr><td>11–12</td><td>Game systems</td><td>Checkpoints, coroutine spawning, respawn &amp; health bar, scoring, bomb particles, singleton audio</td></tr>
+  </table>
+</section>
+
+<section class="block">
+  <h2>3. Core gameplay systems</h2>
+
+  <h3>3.1 Player control</h3>
+  <ul>
+    <li><strong>Movement</strong>: horizontal movement driven through Rigidbody2D in FixedUpdate for frame-rate-independent physics;</li>
+    <li><strong>Jump</strong>: left-click jump gated by a <code>Physics2D.OverlapCircle</code> ground check with a LayerMask, so the character can only jump while grounded;</li>
+    <li><strong>Animation &amp; facing</strong>: Animator parameters (Speed / IsGrounded / Jump) drive the state machine; <code>SpriteRenderer.flipX</code> handles facing.</li>
+  </ul>
+
+  <h3>3.2 Health &amp; respawn</h3>
+  <p>The player starts with <strong>100 HP</strong>; falling into a trap costs 30 HP and triggers a coroutine respawn (2 s delay) to the <strong>last checkpoint</strong>. When HP reaches zero the player restarts at the initial spawn point with full health and score reset. The UGUI health bar resizes and labels the current HP in real time.</p>
+
+  <h3>3.3 Coins, bombs &amp; checkpoints</h3>
+  <ul>
+    <li><strong>Coins</strong> carry individual point values (1 / 5 / 8 pts); touching one plays a sound, adds the score to the TextMeshPro HUD and destroys the coin;</li>
+    <li><strong>Bombs</strong> deduct points and fire an explosion particle system via animation events, then destroy themselves;</li>
+    <li><strong>Checkpoints</strong> flip a red flag to green on contact and record the respawn position.</li>
+  </ul>
+
+  <h3>3.4 Vehicle stage — WheelJoint2D truck</h3>
+  <p>A special stage features a monster truck built from chassis + wheel sprites joined by <strong>WheelJoint2D</strong> motors. W/S (or arrow keys) set the motor speed of both wheels, giving physically simulated acceleration, rolling and suspension.</p>
+
+  <h3>3.5 Camera &amp; audio</h3>
+  <ul>
+    <li><strong>CameraFollow</strong>: smooth <code>Vector3.Lerp</code> tracking with dynamic offset based on facing direction and optional boundary clamping;</li>
+    <li><strong>AudioController</strong>: singleton with <code>DontDestroyOnLoad</code>, looping BGM with play / pause / resume and one-shot SFX (coin, jump, fall, explosion) for every game event.</li>
+  </ul>
+</section>
+
+<section class="block">
+  <h2>4. Key code (excerpts)</h2>
+
+  <h3>4.1 Player jump &amp; ground check</h3>
+  <pre><code>PlayerController.cs
+void Update()
+{
+    isTouchingGround = Physics2D.OverlapCircle(          // ground check
+        groundCheckPoint.position, goundCheckRadius, groundLayer);
+
+    InputValue = Input.GetAxis("Horizontal");            // A/D or arrows
+    if (InputValue &gt; 0.01f)  spriteRenderer.flipX = false;
+    else if (InputValue &lt; -0.01f) spriteRenderer.flipX = true;
+
+    anim.SetBool("IsGrounded", isTouchingGround);
+    if (Input.GetMouseButtonDown(0) &amp;&amp; isTouchingGround) // jump when grounded
+    {
+        anim.SetTrigger("Jump");
+        rb.velocity = new Vector2(rb.velocity.x, jumpSpeed);
+    }
+}</code></pre>
+
+  <h3>4.2 Respawn &amp; health (LevelManager)</h3>
+  <pre><code>LevelManager.cs
+private IEnumerator RespawnPlayerCoroutine()
+{
+    if (player.PlayerHealth &gt; 30)
+    {
+        player.PlayerHealth -= 30;                     // fall costs 30 HP
+        UpdateHealthBar(player.PlayerHealth);          // bar + text
+        player.gameObject.SetActive(false);
+        yield return new WaitForSeconds(respawnDelay);
+        player.transform.position = player.respawnPos; // last checkpoint
+    }
+    else
+    {
+        player.transform.position = player.InitPosition; // restart
+        player.PlayerHealth = 100;                       // full heal
+        coins = 0;                                       // score reset
+    }
+    player.gameObject.SetActive(true);
+}</code></pre>
+
+  <h3>4.3 WheelJoint2D truck driving</h3>
+  <pre><code>TruckController.cs
+void FixedUpdate()
+{
+    float targetSpeed = -1 * inputVertical * maxMotorSpeed;  // W/S input
+    SetWheelMotor(leftWheelJoint,  targetSpeed);
+    SetWheelMotor(rightWheelJoint, targetSpeed);
+}
+void SetWheelMotor(WheelJoint2D wheelJoint, float speed)
+{
+    if (wheelJoint == null) return;
+    JointMotor2D motor = wheelJoint.motor;
+    motor.motorSpeed = speed;
+    motor.maxMotorTorque = motorForce;
+    wheelJoint.motor = motor;
+    wheelJoint.useMotor = true;
+}</code></pre>
+
+  <h3>4.4 Singleton audio manager</h3>
+  <pre><code>AudioController.cs
+void Awake()
+{
+    if (Instance == null)
+    {
+        Instance = this;
+        DontDestroyOnLoad(this.gameObject);      // survive scene switches
+    }
+    else if (Instance != this) Destroy(gameObject);
+}
+public void BGMPlay(string bgmname, float volume = 1f)
+{
+    BGMStop();                                   // stop the previous track
+    AudioClip clip = GetResAudioClip(bgmname);   // Resources/Sounds/
+    GameObject obj = new GameObject("LoopSound");
+    BGMAudioSource = obj.AddComponent&lt;AudioSource&gt;();
+    BGMAudioSource.clip = clip;
+    BGMAudioSource.volume = volume;
+    BGMAudioSource.loop = true;
+    BGMAudioSource.Play();
+}</code></pre>
+</section>
+
+<section class="block">
+  <h2>5. Screenshots</h2>
+  <h3>Gameplay</h3>
+  <div class="gallery">
+    <figure><img loading="lazy" src="../assets/img/interect_01_gameplay.jpg" alt="Gameplay"><figcaption>Coins, checkpoint flag &amp; HUD</figcaption></figure>
+    <figure><img loading="lazy" src="../assets/img/interect_02_flag_bomb.jpg" alt="Flag bomb"><figcaption>Bomb near the truck</figcaption></figure>
+    <figure><img loading="lazy" src="../assets/img/interect_07_checkpoint.jpg" alt="Checkpoint"><figcaption>Checkpoint reached</figcaption></figure>
+    <figure><img loading="lazy" src="../assets/img/interect_08_scene_overview.jpg" alt="Scene"><figcaption>Level composition — platforms, coins, enemy, truck</figcaption></figure>
+    <figure><img loading="lazy" src="../assets/img/interect_03_low_health.jpg" alt="Low health"><figcaption>Low health — respawn pressure</figcaption></figure>
+    <figure><img loading="lazy" src="../assets/img/interect_04_jump_planks.jpg" alt="Jump planks"><figcaption>Jumping over coroutine-spawned planks</figcaption></figure>
+  </div>
+
+  <h3>Effects &amp; editor</h3>
+  <div class="gallery">
+    <figure><img loading="lazy" src="../assets/img/interect_05_truck_explosion.jpg" alt="Truck explosion"><figcaption>Explosion effect</figcaption></figure>
+    <figure><img loading="lazy" src="../assets/img/interect_06_explosion.jpg" alt="Explosion"><figcaption>Explosion particles</figcaption></figure>
+    <figure><img loading="lazy" src="../assets/img/interect_09_animator.jpg" alt="Animator"><figcaption>Animator state machine</figcaption></figure>
+    <figure><img loading="lazy" src="../assets/img/interect_12_wheel_inspector.jpg" alt="WheelJoint"><figcaption>WheelJoint2D truck setup</figcaption></figure>
+    <figure><img loading="lazy" src="../assets/img/interect_13_audio_inspector.jpg" alt="Audio"><figcaption>Audio manager configuration</figcaption></figure>
+    <figure><img loading="lazy" src="../assets/img/interect_14_editor_view.jpg" alt="Editor"><figcaption>Level design in editor</figcaption></figure>
+  </div>
+</section>
+
+<section class="block">
+  <h2>6. Summary</h2>
+  <p>This project consolidated the core techniques of Unity 2D game development — <strong>physics</strong> (Rigidbody2D, Collider2D, WheelJoint2D joints), <strong>animation state machines</strong>, <strong>UGUI/TextMeshPro HUD</strong> and a <strong>modular script architecture</strong> (Player / Level / Truck / Audio / Camera / Bomb / Coin / Checkpoint as independent MonoBehaviours). Challenges such as ground-check tuning, camera smoothing, truck physics calibration and coroutine respawn timing were debugged iteratively, turning a semester of lab practice into a complete playable game.</p>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div>© 2026 Kaiwen Chen · 112301228 · <a href="../index.html">Back to home</a></div>
+</footer>
+</body>
+</html>
