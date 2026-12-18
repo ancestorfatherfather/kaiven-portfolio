@@ -42,3 +42,10 @@
   padding: 10px 20px; border-radius: 10px; font-size: 13.5px;
 }
 .zone-banner .btn:hover { text-decoration: none; filter: brightness(1.08); }
+/* 4 works: 2x2 grid (two across, two down) */
+.works-grid { grid-template-columns: repeat(2, 1fr) !important; }
+.works-grid .card h3 { font-size: 21px; }
+.works-grid .card p { font-size: 14.5px; }
+@media (max-width: 720px) {
+  .works-grid { grid-template-columns: 1fr !important; }
+}
